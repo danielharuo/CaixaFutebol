@@ -1,0 +1,192 @@
+# ============================================
+# Caixa do Futebol - Monorepo GitIgnore
+# Frontend e Backend no mesmo repositório
+# ============================================
+
+# ============================================
+# DEPENDÊNCIAS NODE.JS
+# ============================================
+# Ignorar node_modules em qualquer lugar
+node_modules/
+**/node_modules/
+node_modules
+backend/node_modules/
+frontend/node_modules/
+backend/**/node_modules/
+frontend/**/node_modules/
+
+# Lock files (descomente se não quiser commitar)
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+# ============================================
+# ARQUIVOS DE AMBIENTE
+# ============================================
+.env
+.env.local
+.env.development
+.env.development.local
+.env.test
+.env.test.local
+.env.production
+.env.production.local
+.env*.local
+
+backend/.env
+backend/.env.local
+backend/.env.*
+frontend/.env
+frontend/.env.local
+frontend/.env.*
+
+# ============================================
+# BUILD E DISTRIBUIÇÃO
+# ============================================
+# Backend
+backend/dist/
+backend/build/
+backend/*.tsbuildinfo
+
+# Frontend
+frontend/dist/
+frontend/build/
+frontend/.vite/
+frontend/vite.config.*.timestamp-*
+frontend/dist-ssr/
+
+# Genérico
+dist/
+build/
+*.tsbuildinfo
+
+# ============================================
+# BANCO DE DADOS SQLITE
+# ============================================
+# Ignorar arquivos de banco em qualquer lugar
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Backend específico
+backend/*.db
+backend/*.db-journal
+backend/data/
+backend/prisma/*.db
+backend/prisma/*.db-journal
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+
+# Frontend (caso tenha algum)
+frontend/*.db
+frontend/*.db-journal
+
+# ============================================
+# LOGS
+# ============================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+backend/logs/
+frontend/logs/
+
+# ============================================
+# IDEs E EDITORES
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ============================================
+# SISTEMA OPERACIONAL
+# ============================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ============================================
+# CACHE E TEMPORÁRIOS
+# ============================================
+.cache/
+.parcel-cache/
+.next/
+.nuxt/
+.vuepress/dist/
+.serverless/
+.fusebox/
+.dynamodb/
+.tern-port
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# ============================================
+# COBERTURA DE TESTES
+# ============================================
+coverage/
+*.lcov
+.nyc_output/
+.jest/
+
+# ============================================
+# PLATAFORMAS DE DEPLOY
+# ============================================
+.fly/
+.railway/
+.vercel/
+.netlify/
+
+# Arquivos de deploy (manter configs, ignorar temporários)
+# fly.toml - MANTER (comentar se não quiser)
+# railway.json - MANTER
+# netlify.toml - MANTER
+
+# ============================================
+# ARQUIVOS ESPECÍFICOS DO PROJETO
+# ============================================
+*.local
+session.json
+
+# Arquivos estranhos/symlinks que podem aparecer
+caixa-futebol-backend@*
+caixa-futebol-frontend@*
+caixa-futebol@*
+cd
+concurrently
+tsx
+vite
+
+# ============================================
+# PRISMA (manter migrations, ignorar banco)
+# ============================================
+# As migrations em prisma/migrations/ DEVEM ser commitadas
+# Mas arquivos de banco NÃO

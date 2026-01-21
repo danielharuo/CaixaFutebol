@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Atleta {
+  id          Int      @id @default(autoincrement())
+  nome        String
+  ativo       Boolean  @default(true)
+  mensalidade Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  pagamentos  Pagamento[]
+  
+  @@map("atletas")
+}
+
+model Pagamento {
+  id          Int      @id @default(autoincrement())
+  atletaId    Int?
+  tipo        String   // "mensalidade", "avulso", "churrasco"
+  valor       Float
+  mesReferencia String // YYYY-MM
+  nomePessoa  String? // Nome da pessoa (para churrasco quando não é atleta)
+  observacao  String?
+  createdAt   DateTime @default(now())
+  
+  atleta      Atleta?  @relation(fields: [atletaId], references: [id])
+  movimentacao MovimentacaoCaixa?
+  
+  @@map("pagamentos")
+}
+
+model Saida {
+  id          Int      @id @default(autoincrement())
+  descricao   String
+  valor       Float
+  categoria   String   @default("outros") // "outros", "material", "uniforme", etc
+  observacao  String?
+  createdAt   DateTime @default(now())
+  
+  movimentacao MovimentacaoCaixa?
+  
+  @@map("saidas")
+}
+
+model MovimentacaoCaixa {
+  id          Int      @id @default(autoincrement())
+  tipo        String   // "entrada" ou "saida"
+  valor       Float
+  categoria   String   // "mensalidade", "avulso", "churrasco", "outros"
+  descricao   String
+  data        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  
+  pagamentoId Int?     @unique
+  saidaId     Int?     @unique
+  
+  pagamento   Pagamento? @relation(fields: [pagamentoId], references: [id])
+  saida       Saida?     @relation(fields: [saidaId], references: [id])
+  
+  @@map("movimentacoes_caixa")
+  @@index([data])
+  @@index([tipo])
+  @@index([categoria])
+}

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 const criarPagamentoSchema = z.object({
   atletaId: z.number().int().positive().nullable(),
-  tipo: z.enum(['mensalidade', 'avulso', 'churrasco']),
+  tipo: z.enum(['mensalidade', 'avulso', 'churrasco', 'outros']),
   valor: z.number().positive('Valor deve ser positivo'),
   mesReferencia: z.string().regex(/^\d{4}-\d{2}$/, 'Formato deve ser YYYY-MM'),
   nomePessoa: z.string().optional(), // Nome da pessoa para churrasco quando não é atleta
@@ -37,6 +37,11 @@ export async function criarPagamento(req: Request, res: Response) {
       }
       
       nomeAtleta = atleta.nome;
+    } else if (dados.tipo === 'outros' && dados.atletaId) {
+      const atleta = await prisma.atleta.findUnique({
+        where: { id: dados.atletaId },
+      });
+      if (atleta) nomeAtleta = atleta.nome;
     }
     
     // Criar pagamento e movimentação em transação
@@ -67,6 +72,12 @@ export async function criarPagamento(req: Request, res: Response) {
           descricao = `Arrecadação de Churrasco - ${dados.nomePessoa}`;
         } else {
           descricao = 'Arrecadação de Churrasco';
+        }
+      } else if (dados.tipo === 'outros') {
+        if (nomeAtleta) {
+          descricao = dados.observacao?.trim() ? `Outros - ${nomeAtleta} - ${dados.observacao.trim()}` : `Outros - ${nomeAtleta}`;
+        } else {
+          descricao = dados.observacao?.trim() ? `Outros - ${dados.observacao.trim()}` : 'Outros';
         }
       } else {
         descricao = 'Pagamento Avulso';
@@ -165,7 +176,7 @@ export async function obterPagamento(req: Request, res: Response) {
 
 const atualizarPagamentoSchema = z.object({
   atletaId: z.number().int().positive().nullable(),
-  tipo: z.enum(['mensalidade', 'avulso', 'churrasco']),
+  tipo: z.enum(['mensalidade', 'avulso', 'churrasco', 'outros']),
   valor: z.number().positive('Valor deve ser positivo'),
   mesReferencia: z.string().regex(/^\d{4}-\d{2}$/, 'Formato deve ser YYYY-MM'),
   nomePessoa: z.string().optional(),
@@ -213,13 +224,15 @@ export async function atualizarPagamento(req: Request, res: Response) {
       
       nomeAtleta = atleta.nome;
     } else if (dados.tipo === 'churrasco' && dados.atletaId) {
-      // Se for churrasco com atleta, buscar o nome
       const atleta = await prisma.atleta.findUnique({
         where: { id: dados.atletaId },
       });
-      if (atleta) {
-        nomeAtleta = atleta.nome;
-      }
+      if (atleta) nomeAtleta = atleta.nome;
+    } else if (dados.tipo === 'outros' && dados.atletaId) {
+      const atleta = await prisma.atleta.findUnique({
+        where: { id: dados.atletaId },
+      });
+      if (atleta) nomeAtleta = atleta.nome;
     }
     
     // Atualizar pagamento e movimentação em transação
@@ -250,6 +263,12 @@ export async function atualizarPagamento(req: Request, res: Response) {
           descricao = `Arrecadação de Churrasco - ${dados.nomePessoa}`;
         } else {
           descricao = 'Arrecadação de Churrasco';
+        }
+      } else if (dados.tipo === 'outros') {
+        if (nomeAtleta) {
+          descricao = dados.observacao?.trim() ? `Outros - ${nomeAtleta} - ${dados.observacao.trim()}` : `Outros - ${nomeAtleta}`;
+        } else {
+          descricao = dados.observacao?.trim() ? `Outros - ${dados.observacao.trim()}` : 'Outros';
         }
       } else {
         descricao = 'Pagamento Avulso';

@@ -5,7 +5,7 @@ import api from '../services/api';
 interface Pagamento {
   id: number;
   atletaId: number | null;
-  tipo: 'mensalidade' | 'avulso' | 'churrasco';
+  tipo: 'mensalidade' | 'avulso' | 'churrasco' | 'outros';
   valor: number;
   mesReferencia: string;
   nomePessoa: string | null;
@@ -36,7 +36,7 @@ export default function Pagamentos() {
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     atletaId: null as number | null,
-    tipo: 'mensalidade' as 'mensalidade' | 'avulso' | 'churrasco',
+    tipo: 'mensalidade' as 'mensalidade' | 'avulso' | 'churrasco' | 'outros',
     valor: 0,
     mesReferencia: format(new Date(), 'yyyy-MM'),
     data: format(new Date(), 'yyyy-MM-dd'),
@@ -102,7 +102,7 @@ export default function Pagamentos() {
     try {
       const dadosParaEnviar = {
         ...formData,
-        atletaId: formData.tipo === 'mensalidade' ? formData.atletaId : (formData.tipo === 'churrasco' && formData.atletaId ? formData.atletaId : null),
+        atletaId: formData.tipo === 'mensalidade' ? formData.atletaId : (formData.tipo === 'churrasco' || formData.tipo === 'outros' ? formData.atletaId : null),
         nomePessoa: formData.tipo === 'churrasco' && !formData.atletaId && formData.nomePessoa?.trim() ? formData.nomePessoa.trim() : undefined,
         observacao: formData.observacao || undefined,
         data: formData.data || undefined,
@@ -168,11 +168,11 @@ export default function Pagamentos() {
     });
   };
 
-  const handleTipoChange = (tipo: 'mensalidade' | 'avulso' | 'churrasco') => {
+  const handleTipoChange = (tipo: 'mensalidade' | 'avulso' | 'churrasco' | 'outros') => {
     setFormData({
       ...formData,
       tipo,
-      atletaId: tipo === 'mensalidade' ? formData.atletaId : (tipo === 'churrasco' ? formData.atletaId : null),
+      atletaId: tipo === 'mensalidade' ? formData.atletaId : (tipo === 'churrasco' || tipo === 'outros' ? formData.atletaId : null),
       nomePessoa: tipo === 'churrasco' ? formData.nomePessoa : '',
       valor: tipo === 'mensalidade' && formData.atletaId
         ? atletas.find(a => a.id === formData.atletaId)?.mensalidade || formData.valor
@@ -228,12 +228,13 @@ export default function Pagamentos() {
               <label>Tipo</label>
               <select
                 value={formData.tipo}
-                onChange={(e) => handleTipoChange(e.target.value as 'mensalidade' | 'avulso' | 'churrasco')}
+                onChange={(e) => handleTipoChange(e.target.value as 'mensalidade' | 'avulso' | 'churrasco' | 'outros')}
                 required
               >
                 <option value="mensalidade">Mensalidade</option>
                 <option value="avulso">Pagamento Avulso</option>
                 <option value="churrasco">Arrecadação de Churrasco</option>
+                <option value="outros">Outros</option>
               </select>
             </div>
 
@@ -292,6 +293,26 @@ export default function Pagamentos() {
                   </div>
                 )}
               </>
+            )}
+
+            {formData.tipo === 'outros' && (
+              <div className="form-group">
+                <label>Atleta (opcional)</label>
+                <select
+                  value={formData.atletaId || ''}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    atletaId: e.target.value ? parseInt(e.target.value) : null,
+                  })}
+                >
+                  <option value="">Nenhum</option>
+                  {atletas.map((atleta) => (
+                    <option key={atleta.id} value={atleta.id}>
+                      {atleta.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
 
             <div className="form-group">
@@ -378,6 +399,7 @@ export default function Pagamentos() {
                     {pagamento.tipo === 'mensalidade' && 'Mensalidade'}
                     {pagamento.tipo === 'avulso' && 'Avulso'}
                     {pagamento.tipo === 'churrasco' && 'Churrasco'}
+                    {pagamento.tipo === 'outros' && 'Outros'}
                   </td>
                   <td>{pagamento.atleta?.nome || pagamento.nomePessoa || '-'}</td>
                   <td>{pagamento.mesReferencia}</td>

@@ -97,6 +97,7 @@ export default function Dashboard() {
       'mensalidade': 'Mensalidade',
       'avulso': 'Avulso',
       'churrasco': 'Churrasco',
+      'outros': 'Outros',
       'ajuste': 'Ajuste',
       'outros': 'Outros',
       'material': 'Material',
@@ -636,6 +637,7 @@ export default function Dashboard() {
                       <option value="mensalidade">Mensalidade</option>
                       <option value="avulso">Avulso</option>
                       <option value="churrasco">Churrasco</option>
+                      <option value="outros">Outros</option>
                       <option value="ajuste">Ajuste</option>
                     </>
                   ) : (

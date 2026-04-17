@@ -99,7 +99,6 @@ export default function Dashboard() {
       'churrasco': 'Churrasco',
       'outros': 'Outros',
       'ajuste': 'Ajuste',
-      'outros': 'Outros',
       'material': 'Material',
       'uniforme': 'Uniforme',
       'campo': 'Campo',
@@ -509,11 +508,10 @@ export default function Dashboard() {
               <div className="form-group">
                 <label>Novo Valor do Saldo Inicial</label>
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
                   value={valorAjuste}
                   onChange={(e) => setValorAjuste(e.target.value)}
-                  placeholder="Ex: 183.00"
+                  placeholder="Ex: 183,00"
                   required
                   autoFocus
                 />

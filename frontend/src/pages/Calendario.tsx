@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { format, parse, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isToday } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import NavegacaoMes from '../components/NavegacaoMes';
 import api from '../services/api';
@@ -57,11 +57,19 @@ export default function Calendario() {
     );
   }
 
-  const dataInicio = parse(mesAtual + '-01', 'yyyy-MM-dd', new Date());
+  // Data local do 1º dia (evita deslocamento de fuso como em parseISO em alguns casos)
+  const [anoStr, mesStr] = mesAtual.split('-');
+  const dataInicio = new Date(Number(anoStr), Number(mesStr) - 1, 1);
+  const primeiroDia = startOfMonth(dataInicio);
   const diasDoMes = eachDayOfInterval({
-    start: startOfMonth(dataInicio),
+    start: primeiroDia,
     end: endOfMonth(dataInicio),
   });
+
+  /** Alinhar ao cabeçalho Dom–Sáb (getDay: 0 = domingo) */
+  const celulasVaziasAntes = primeiroDia.getDay();
+  const totalOcupadas = celulasVaziasAntes + diasDoMes.length;
+  const celulasVaziasDepois = totalOcupadas % 7 === 0 ? 0 : 7 - (totalOcupadas % 7);
 
   const getMovimentacoesDia = (dia: Date) => {
     const diaStr = format(dia, 'yyyy-MM-dd');
@@ -96,6 +104,17 @@ export default function Calendario() {
               {dia}
             </div>
           ))}
+          {Array.from({ length: celulasVaziasAntes }, (_, i) => (
+            <div
+              key={`pad-in-${i}`}
+              style={{
+                minHeight: '100px',
+                border: '1px solid transparent',
+                borderRadius: '4px',
+              }}
+              aria-hidden
+            />
+          ))}
           {diasDoMes.map((dia) => {
             const movimentacoes = getMovimentacoesDia(dia);
             const temMovimentacoes = movimentacoes.length > 0;
@@ -106,7 +125,7 @@ export default function Calendario() {
 
             return (
               <div
-                key={dia.toISOString()}
+                key={format(dia, 'yyyy-MM-dd')}
                 style={{
                   minHeight: '100px',
                   border: '1px solid #ddd',
@@ -149,6 +168,17 @@ export default function Calendario() {
               </div>
             );
           })}
+          {Array.from({ length: celulasVaziasDepois }, (_, i) => (
+            <div
+              key={`pad-out-${i}`}
+              style={{
+                minHeight: '100px',
+                border: '1px solid transparent',
+                borderRadius: '4px',
+              }}
+              aria-hidden
+            />
+          ))}
         </div>
       </div>
     </div>

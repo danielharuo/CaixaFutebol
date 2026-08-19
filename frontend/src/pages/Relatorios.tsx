@@ -4,7 +4,8 @@ import { ptBR } from 'date-fns/locale';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import NavegacaoMes from '../components/NavegacaoMes';
-import api from '../services/api';
+import api, { isLocalApp } from '../services/api';
+import { buildSqliteFromLocal, exportarArquivoSqlite } from '../data/exportSqlite';
 
 interface RelatorioMensal {
   mes: string;
@@ -53,6 +54,7 @@ export default function Relatorios() {
   const [error, setError] = useState<string | null>(null);
   const [exportandoPDF, setExportandoPDF] = useState(false);
   const [exportandoImagem, setExportandoImagem] = useState(false);
+  const [exportandoDb, setExportandoDb] = useState(false);
   const relatorioRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -299,6 +301,36 @@ export default function Relatorios() {
     }
   };
 
+  const exportarBancoSqlite = async () => {
+    try {
+      setExportandoDb(true);
+      if (isLocalApp()) {
+        const bytes = await buildSqliteFromLocal();
+        await exportarArquivoSqlite(bytes);
+        return;
+      }
+      const response = await fetch('/api/caixa/export-db');
+      if (!response.ok) {
+        throw new Error('Falha ao baixar o banco');
+      }
+      const blob = await response.blob();
+      const nome = `caixa-futebol-${format(new Date(), 'yyyy-MM-dd')}.db`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nome;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Erro ao exportar SQLite:', err);
+      alert('Erro ao exportar o banco SQLite. Tente novamente.');
+    } finally {
+      setExportandoDb(false);
+    }
+  };
+
   const exportarImagem = async () => {
     if (!relatorio || !relatorioRef.current) return;
 
@@ -350,6 +382,9 @@ export default function Relatorios() {
     return (
       <div className="container">
         <p className="state error">{error || 'Erro ao carregar relatório'}</p>
+        <button className="btn btn-secondary" onClick={exportarBancoSqlite} disabled={exportandoDb}>
+          {exportandoDb ? 'Gerando .db...' : 'Exportar SQLite (.db)'}
+        </button>
       </div>
     );
   }
@@ -373,6 +408,9 @@ export default function Relatorios() {
           </button>
           <button className="btn btn-primary" onClick={exportarImagem} disabled={exportandoImagem}>
             {exportandoImagem ? 'Gerando imagem...' : 'Imagem'}
+          </button>
+          <button className="btn btn-secondary" onClick={exportarBancoSqlite} disabled={exportandoDb}>
+            {exportandoDb ? 'Gerando .db...' : 'SQLite (.db)'}
           </button>
         </div>
       </div>

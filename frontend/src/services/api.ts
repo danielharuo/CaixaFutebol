@@ -2,7 +2,7 @@ import axios from 'axios';
 import { Capacitor } from '@capacitor/core';
 import { localApi } from '../data/localApi';
 
-function useLocalData(): boolean {
+export function isLocalApp(): boolean {
   if (import.meta.env.VITE_OFFLINE === 'true') return true;
   try {
     if (Capacitor.isNativePlatform()) return true;
@@ -25,10 +25,10 @@ const remoteApi = axios.create({
 });
 
 const api = {
-  get: (url: string) => (useLocalData() ? localApi : remoteApi).get(url),
-  post: (url: string, body?: unknown) => (useLocalData() ? localApi : remoteApi).post(url, body),
-  put: (url: string, body?: unknown) => (useLocalData() ? localApi : remoteApi).put(url, body),
-  patch: (url: string, body?: unknown) => (useLocalData() ? localApi : remoteApi).patch(url, body),
+  get: (url: string) => (isLocalApp() ? localApi : remoteApi).get(url),
+  post: (url: string, body?: unknown) => (isLocalApp() ? localApi : remoteApi).post(url, body),
+  put: (url: string, body?: unknown) => (isLocalApp() ? localApi : remoteApi).put(url, body),
+  patch: (url: string, body?: unknown) => (isLocalApp() ? localApi : remoteApi).patch(url, body),
 };
 
 export default api;

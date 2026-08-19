@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
     env.VITE_PROXY_TARGET || `http://localhost:${getBackendPortFromEnvFile()}`
 
   return {
-    plugins: [react()],
+    assetsInclude: ['**/*.wasm'],
     server: {
       host: true,
       port: 5173,

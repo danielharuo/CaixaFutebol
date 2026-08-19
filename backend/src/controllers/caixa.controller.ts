@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma.js';
 import { z } from 'zod';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ajusteSaldoInicialSchema = z.object({
   valor: z.number(),
@@ -159,5 +162,28 @@ export async function obterResumoMensal(req: Request, res: Response) {
   } catch (error) {
     console.error('Erro ao obter resumo mensal:', error);
     res.status(500).json({ error: 'Erro ao obter resumo mensal' });
+  }
+}
+
+function caminhoSqlite(): string {
+  const raw = (process.env.DATABASE_URL || 'file:./dev.db').replace(/^file:/, '');
+  if (path.isAbsolute(raw)) return raw;
+  const prismaDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../prisma');
+  return path.resolve(prismaDir, raw);
+}
+
+export async function exportarSqlite(_req: Request, res: Response) {
+  try {
+    const dbPath = caminhoSqlite();
+    if (!fs.existsSync(dbPath)) {
+      return res.status(404).json({ error: 'Arquivo SQLite não encontrado' });
+    }
+    const nome = `caixa-futebol-${new Date().toISOString().slice(0, 10)}.db`;
+    res.setHeader('Content-Type', 'application/vnd.sqlite3');
+    res.setHeader('Content-Disposition', `attachment; filename="${nome}"`);
+    res.sendFile(path.resolve(dbPath));
+  } catch (error) {
+    console.error('Erro ao exportar SQLite:', error);
+    res.status(500).json({ error: 'Erro ao exportar banco SQLite' });
   }
 }

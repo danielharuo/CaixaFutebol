@@ -118,3 +118,75 @@ export async function obterSaida(req: Request, res: Response) {
     res.status(500).json({ error: 'Erro ao obter saída' });
   }
 }
+
+export async function atualizarSaida(req: Request, res: Response) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (Number.isNaN(id)) {
+      return res.status(400).json({ error: 'ID inválido' });
+    }
+
+    const dados = criarSaidaSchema.parse(req.body);
+
+    const saidaExistente = await prisma.saida.findUnique({
+      where: { id },
+      include: { movimentacao: true },
+    });
+
+    if (!saidaExistente) {
+      return res.status(404).json({ error: 'Saída não encontrada' });
+    }
+
+    const saida = await prisma.$transaction(async (tx) => {
+      const atualizada = await tx.saida.update({
+        where: { id },
+        data: {
+          descricao: dados.descricao,
+          valor: dados.valor,
+          categoria: dados.categoria,
+          observacao: dados.observacao || null,
+        },
+      });
+
+      let dataMovimentacao: Date;
+      if (dados.data) {
+        const [ano, mes, dia] = dados.data.split('-').map(Number);
+        dataMovimentacao = new Date(ano, mes - 1, dia, 12, 0, 0, 0);
+      } else if (saidaExistente.movimentacao) {
+        dataMovimentacao = saidaExistente.movimentacao.data;
+      } else {
+        dataMovimentacao = new Date();
+      }
+
+      const dadosMovimentacao = {
+        tipo: 'saida' as const,
+        valor: dados.valor,
+        categoria: dados.categoria,
+        descricao: dados.descricao,
+        data: dataMovimentacao,
+        saidaId: id,
+      };
+
+      if (saidaExistente.movimentacao) {
+        await tx.movimentacaoCaixa.update({
+          where: { id: saidaExistente.movimentacao.id },
+          data: dadosMovimentacao,
+        });
+      } else {
+        await tx.movimentacaoCaixa.create({
+          data: dadosMovimentacao,
+        });
+      }
+
+      return atualizada;
+    });
+
+    res.json(saida);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: error.errors });
+    }
+    console.error('Erro ao atualizar saída:', error);
+    res.status(500).json({ error: 'Erro ao atualizar saída' });
+  }
+}

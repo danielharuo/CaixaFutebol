@@ -16,14 +16,12 @@ export default function NavegacaoMes({ mesAtual, onMesChange }: NavegacaoMesProp
 
   const handleMesAnterior = () => {
     const dataAtual = parse(mesAtual + '-01', 'yyyy-MM-dd', new Date());
-    const mesAnterior = subMonths(dataAtual, 1);
-    onMesChange(format(mesAnterior, 'yyyy-MM'));
+    onMesChange(format(subMonths(dataAtual, 1), 'yyyy-MM'));
   };
 
   const handleProximoMes = () => {
     const dataAtual = parse(mesAtual + '-01', 'yyyy-MM-dd', new Date());
-    const proximoMes = addMonths(dataAtual, 1);
-    onMesChange(format(proximoMes, 'yyyy-MM'));
+    onMesChange(format(addMonths(dataAtual, 1), 'yyyy-MM'));
   };
 
   const handleMesSeletorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,21 +34,29 @@ export default function NavegacaoMes({ mesAtual, onMesChange }: NavegacaoMesProp
 
   return (
     <div className="mes-navegacao">
-      <button className="btn btn-secondary" onClick={handleMesAnterior}>
-        ← Mês Anterior
+      <button
+        type="button"
+        className="btn btn-secondary mes-nav-btn mes-nav-prev"
+        onClick={handleMesAnterior}
+        aria-label="Mês anterior"
+      >
+        ‹
       </button>
-      <h2>
-        {format(dataFormatada, "MMMM 'de' yyyy", { locale: ptBR })}
-      </h2>
+      <h2>{format(dataFormatada, "MMMM 'de' yyyy", { locale: ptBR })}</h2>
       <input
         type="month"
         value={mesSeletor}
         onChange={handleMesSeletorChange}
         className="form-control"
-        style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
+        aria-label="Selecionar mês"
       />
-      <button className="btn btn-secondary" onClick={handleProximoMes}>
-        Próximo Mês →
+      <button
+        type="button"
+        className="btn btn-secondary mes-nav-btn mes-nav-next"
+        onClick={handleProximoMes}
+        aria-label="Próximo mês"
+      >
+        ›
       </button>
     </div>
   );

@@ -217,7 +217,6 @@ export default function Relatorios() {
 
     try {
       setExportandoPDF(true);
-      const dataFormatada = format(parse(mesAtual + '-01', 'yyyy-MM-dd', new Date()), "MMMM 'de' yyyy", { locale: ptBR });
 
       // Capturar o elemento como canvas
       const canvas = await html2canvas(relatorioRef.current, {
@@ -225,7 +224,7 @@ export default function Relatorios() {
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
-      });
+      } as never);
 
       const imgData = canvas.toDataURL('image/png');
       
@@ -312,7 +311,7 @@ export default function Relatorios() {
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
-      });
+      } as never);
 
       // Converter para blob e download
       canvas.toBlob((blob) => {
@@ -342,7 +341,7 @@ export default function Relatorios() {
   if (loading) {
     return (
       <div className="container">
-        <p>Carregando relatório...</p>
+        <p className="state">Carregando relatório...</p>
       </div>
     );
   }
@@ -350,7 +349,7 @@ export default function Relatorios() {
   if (error || !relatorio) {
     return (
       <div className="container">
-        <p style={{ color: 'red' }}>{error || 'Erro ao carregar relatório'}</p>
+        <p className="state error">{error || 'Erro ao carregar relatório'}</p>
       </div>
     );
   }
@@ -361,38 +360,29 @@ export default function Relatorios() {
     <div className="container">
       <NavegacaoMes mesAtual={mesAtual} onMesChange={setMesAtual} />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '15px' }}>
-        <h2>Relatório Mensal - {dataFormatada}</h2>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button className="btn btn-secondary" onClick={exportarCSV}>
-            📥 Exportar CSV
+      <div className="page-header">
+        <div>
+          <h2>Relatório</h2>
+          <p>{dataFormatada}</p>
+        </div>
+        <div className="export-bar">
+          <button className="btn btn-secondary" onClick={exportarCSV}>CSV</button>
+          <button className="btn btn-secondary" onClick={exportarTXT}>TXT</button>
+          <button className="btn btn-primary" onClick={exportarPDF} disabled={exportandoPDF}>
+            {exportandoPDF ? 'Gerando PDF...' : 'PDF'}
           </button>
-          <button className="btn btn-secondary" onClick={exportarTXT}>
-            📄 Exportar TXT
-          </button>
-          <button 
-            className="btn btn-primary" 
-            onClick={exportarPDF}
-            disabled={exportandoPDF}
-          >
-            {exportandoPDF ? '⏳ Gerando PDF...' : '📑 Exportar PDF'}
-          </button>
-          <button 
-            className="btn btn-primary" 
-            onClick={exportarImagem}
-            disabled={exportandoImagem}
-          >
-            {exportandoImagem ? '⏳ Gerando Imagem...' : '🖼️ Exportar Imagem'}
+          <button className="btn btn-primary" onClick={exportarImagem} disabled={exportandoImagem}>
+            {exportandoImagem ? 'Gerando imagem...' : 'Imagem'}
           </button>
         </div>
       </div>
 
-      <div ref={relatorioRef} style={{ backgroundColor: '#ffffff', padding: '20px', borderRadius: '8px' }}>
+      <div ref={relatorioRef} className="report-print">
         <h2 style={{ marginTop: 0, marginBottom: '20px', textAlign: 'center' }}>
-          Relatório Mensal - {dataFormatada}
+          Relatório mensal — {dataFormatada}
         </h2>
         <div className="card" style={{ marginBottom: '20px' }}>
-        <h3>Resumo Financeiro</h3>
+        <h3>Resumo financeiro</h3>
         <div className="resumo-financeiro" style={{ marginTop: '15px' }}>
           <div className="resumo-item saldo-inicial">
             <h3>Saldo Inicial</h3>
@@ -414,94 +404,98 @@ export default function Relatorios() {
       </div>
 
       <div className="card">
-        <h3>Entradas Detalhadas ({relatorio.entradasDetalhadas.length})</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Descrição</th>
-              <th>Categoria</th>
-              <th>Atleta</th>
-              <th>Tipo</th>
-              <th>Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            {relatorio.entradasDetalhadas.map((entrada) => (
-              <tr key={entrada.id}>
-                <td>{format(new Date(entrada.data), 'dd/MM/yyyy')}</td>
-                <td>{entrada.descricao}</td>
-                <td>{formatarCategoria(entrada.categoria)}</td>
-                <td>{entrada.atleta || '-'}</td>
-                <td>{entrada.tipo || '-'}</td>
-                <td className="entrada">{formatarMoeda(entrada.valor)}</td>
-              </tr>
-            ))}
-            {relatorio.entradasDetalhadas.length === 0 && (
+        <h3>Entradas detalhadas ({relatorio.entradasDetalhadas.length})</h3>
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={6}>Nenhuma entrada registrada neste mês</td>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Atleta</th>
+                <th>Tipo</th>
+                <th>Valor</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {relatorio.entradasDetalhadas.map((entrada) => (
+                <tr key={entrada.id}>
+                  <td data-label="Data">{format(new Date(entrada.data), 'dd/MM/yyyy')}</td>
+                  <td data-label="Descrição">{entrada.descricao}</td>
+                  <td data-label="Categoria">{formatarCategoria(entrada.categoria)}</td>
+                  <td data-label="Atleta">{entrada.atleta || '-'}</td>
+                  <td data-label="Tipo">{entrada.tipo || '-'}</td>
+                  <td data-label="Valor" className="entrada">{formatarMoeda(entrada.valor)}</td>
+                </tr>
+              ))}
+              {relatorio.entradasDetalhadas.length === 0 && (
+                <tr>
+                  <td data-label="Data" colSpan={6}>Nenhuma entrada registrada neste mês</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="card">
-        <h3>Saídas Detalhadas ({relatorio.saidasDetalhadas.length})</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Descrição</th>
-              <th>Categoria</th>
-              <th>Observação</th>
-              <th>Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            {relatorio.saidasDetalhadas.map((saida) => (
-              <tr key={saida.id}>
-                <td>{format(new Date(saida.data), 'dd/MM/yyyy')}</td>
-                <td>{saida.descricao}</td>
-                <td>{formatarCategoria(saida.categoria)}</td>
-                <td>{saida.observacao || '-'}</td>
-                <td className="saida">{formatarMoeda(saida.valor)}</td>
-              </tr>
-            ))}
-            {relatorio.saidasDetalhadas.length === 0 && (
+        <h3>Saídas detalhadas ({relatorio.saidasDetalhadas.length})</h3>
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5}>Nenhuma saída registrada neste mês</td>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Observação</th>
+                <th>Valor</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {relatorio.saidasDetalhadas.map((saida) => (
+                <tr key={saida.id}>
+                  <td data-label="Data">{format(new Date(saida.data), 'dd/MM/yyyy')}</td>
+                  <td data-label="Descrição">{saida.descricao}</td>
+                  <td data-label="Categoria">{formatarCategoria(saida.categoria)}</td>
+                  <td data-label="Obs.">{saida.observacao || '-'}</td>
+                  <td data-label="Valor" className="saida">{formatarMoeda(saida.valor)}</td>
+                </tr>
+              ))}
+              {relatorio.saidasDetalhadas.length === 0 && (
+                <tr>
+                  <td data-label="Data" colSpan={5}>Nenhuma saída registrada neste mês</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="card">
         <h3>
-          Atletas Inadimplentes ({relatorio.totalInadimplentes}/{relatorio.totalAtletasAtivos})
+          Inadimplentes ({relatorio.totalInadimplentes}/{relatorio.totalAtletasAtivos})
         </h3>
         {relatorio.atletasInadimplentes.length === 0 ? (
-          <p style={{ color: '#28a745', fontWeight: 'bold', padding: '20px' }}>
-            ✅ Nenhum atleta inadimplente! Todos os atletas ativos estão em dia.
-          </p>
+          <p className="entrada">Nenhum atleta inadimplente. Todos os ativos estão em dia.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Mensalidade</th>
-              </tr>
-            </thead>
-            <tbody>
-              {relatorio.atletasInadimplentes.map((atleta) => (
-                <tr key={atleta.id}>
-                  <td>{atleta.nome}</td>
-                  <td>{formatarMoeda(atleta.mensalidade)}</td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Mensalidade</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {relatorio.atletasInadimplentes.map((atleta) => (
+                  <tr key={atleta.id}>
+                    <td data-label="Nome">{atleta.nome}</td>
+                    <td data-label="Mensalidade">{formatarMoeda(atleta.mensalidade)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
       </div>

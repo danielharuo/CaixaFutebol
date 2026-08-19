@@ -52,7 +52,7 @@ export default function Calendario() {
   if (loading || !dados) {
     return (
       <div className="container">
-        <p>Carregando...</p>
+        <p className="state">Carregando calendário...</p>
       </div>
     );
   }
@@ -97,23 +97,15 @@ export default function Calendario() {
       <NavegacaoMes mesAtual={mesAtual} onMesChange={setMesAtual} />
 
       <div className="card">
-        <h2>Calendário Financeiro - {format(dataInicio, "MMMM 'de' yyyy", { locale: ptBR })}</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '10px', marginTop: '20px' }}>
-          {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((dia) => (
-            <div key={dia} style={{ fontWeight: 'bold', textAlign: 'center', padding: '10px' }}>
-              {dia}
+        <h2>Calendário — {format(dataInicio, "MMMM 'de' yyyy", { locale: ptBR })}</h2>
+        <div className="calendar-grid">
+          {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((dia, i) => (
+            <div key={`${dia}-${i}`} className="cal-head">
+              <span className="cal-head-short">{dia}</span>
             </div>
           ))}
           {Array.from({ length: celulasVaziasAntes }, (_, i) => (
-            <div
-              key={`pad-in-${i}`}
-              style={{
-                minHeight: '100px',
-                border: '1px solid transparent',
-                borderRadius: '4px',
-              }}
-              aria-hidden
-            />
+            <div key={`pad-in-${i}`} className="cal-cell is-empty" aria-hidden />
           ))}
           {diasDoMes.map((dia) => {
             const movimentacoes = getMovimentacoesDia(dia);
@@ -126,42 +118,19 @@ export default function Calendario() {
             return (
               <div
                 key={format(dia, 'yyyy-MM-dd')}
-                style={{
-                  minHeight: '100px',
-                  border: '1px solid #ddd',
-                  borderRadius: '4px',
-                  padding: '8px',
-                  backgroundColor: hoje ? '#e3f2fd' : 'white',
-                  position: 'relative',
-                }}
+                className={`cal-cell${hoje ? ' is-today' : ''}`}
               >
-                <div style={{ fontWeight: hoje ? 'bold' : 'normal', marginBottom: '5px' }}>
-                  {format(dia, 'd')}
-                </div>
+                <div className="cal-day">{format(dia, 'd')}</div>
                 {temMovimentacoes && (
-                  <div style={{ fontSize: '11px' }}>
+                  <div>
                     {entrada > 0 && (
-                      <div className="entrada" style={{ marginBottom: '2px' }}>
-                        +{formatarMoeda(entrada)}
-                      </div>
+                      <div className="entrada">+{formatarMoeda(entrada)}</div>
                     )}
                     {saida > 0 && (
-                      <div className="saida" style={{ marginBottom: '2px' }}>
-                        -{formatarMoeda(saida)}
-                      </div>
+                      <div className="saida">-{formatarMoeda(saida)}</div>
                     )}
                     {churrasco && (
-                      <div style={{ 
-                        backgroundColor: '#ff9800', 
-                        color: 'white', 
-                        padding: '2px 4px', 
-                        borderRadius: '3px',
-                        fontSize: '10px',
-                        marginTop: '4px',
-                        fontWeight: 'bold'
-                      }}>
-                        🍖 Churrasco
-                      </div>
+                      <div className="cal-chip">Churrasco</div>
                     )}
                   </div>
                 )}
@@ -169,15 +138,7 @@ export default function Calendario() {
             );
           })}
           {Array.from({ length: celulasVaziasDepois }, (_, i) => (
-            <div
-              key={`pad-out-${i}`}
-              style={{
-                minHeight: '100px',
-                border: '1px solid transparent',
-                borderRadius: '4px',
-              }}
-              aria-hidden
-            />
+            <div key={`pad-out-${i}`} className="cal-cell is-empty" aria-hidden />
           ))}
         </div>
       </div>

@@ -198,8 +198,11 @@ export default function Pagamentos() {
 
   return (
     <div className="container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h2>Pagamentos e Arrecadações</h2>
+      <div className="page-header">
+        <div>
+          <h2>Pagamentos</h2>
+          <p>Mensalidades, avulsos e arrecadações</p>
+        </div>
         <button 
           className="btn btn-primary" 
           onClick={() => {
@@ -216,7 +219,7 @@ export default function Pagamentos() {
             setMostrarForm(true);
           }}
         >
-          + Novo Pagamento
+          Novo pagamento
         </button>
       </div>
 
@@ -355,9 +358,9 @@ export default function Pagamentos() {
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="btn-row">
               <button type="submit" className="btn btn-primary">
-                {editandoId ? 'Atualizar Pagamento' : 'Registrar Pagamento'}
+                {editandoId ? 'Atualizar pagamento' : 'Registrar pagamento'}
               </button>
               <button
                 type="button"
@@ -372,57 +375,58 @@ export default function Pagamentos() {
       )}
 
       {loading ? (
-        <p>Carregando...</p>
+        <p className="state">Carregando...</p>
       ) : (
         <div className="card">
-          <table>
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Tipo</th>
-                <th>Atleta</th>
-                <th>Mês Referência</th>
-                <th>Valor</th>
-                <th>Observação</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pagamentos.map((pagamento) => (
-                <tr key={pagamento.id}>
-                  <td>
-                    {pagamento.movimentacao?.data 
-                      ? format(new Date(pagamento.movimentacao.data), 'dd/MM/yyyy')
-                      : format(new Date(pagamento.createdAt), 'dd/MM/yyyy')}
-                  </td>
-                  <td>
-                    {pagamento.tipo === 'mensalidade' && 'Mensalidade'}
-                    {pagamento.tipo === 'avulso' && 'Avulso'}
-                    {pagamento.tipo === 'churrasco' && 'Churrasco'}
-                    {pagamento.tipo === 'outros' && 'Outros'}
-                  </td>
-                  <td>{pagamento.atleta?.nome || pagamento.nomePessoa || '-'}</td>
-                  <td>{pagamento.mesReferencia}</td>
-                  <td className="entrada">{formatarMoeda(pagamento.valor)}</td>
-                  <td>{pagamento.observacao || '-'}</td>
-                  <td>
-                    <button
-                      className="btn btn-secondary"
-                      onClick={() => handleEditar(pagamento)}
-                      style={{ padding: '5px 10px', fontSize: '12px' }}
-                    >
-                      ✏️ Editar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {pagamentos.length === 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={7}>Nenhum pagamento registrado</td>
+                  <th>Data</th>
+                  <th>Tipo</th>
+                  <th>Atleta</th>
+                  <th>Mês referência</th>
+                  <th>Valor</th>
+                  <th>Observação</th>
+                  <th>Ações</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {pagamentos.map((pagamento) => (
+                  <tr key={pagamento.id}>
+                    <td data-label="Data">
+                      {pagamento.movimentacao?.data 
+                        ? format(new Date(pagamento.movimentacao.data), 'dd/MM/yyyy')
+                        : format(new Date(pagamento.createdAt), 'dd/MM/yyyy')}
+                    </td>
+                    <td data-label="Tipo">
+                      {pagamento.tipo === 'mensalidade' && 'Mensalidade'}
+                      {pagamento.tipo === 'avulso' && 'Avulso'}
+                      {pagamento.tipo === 'churrasco' && 'Churrasco'}
+                      {pagamento.tipo === 'outros' && 'Outros'}
+                    </td>
+                    <td data-label="Atleta">{pagamento.atleta?.nome || pagamento.nomePessoa || '-'}</td>
+                    <td data-label="Mês">{pagamento.mesReferencia}</td>
+                    <td data-label="Valor" className="entrada">{formatarMoeda(pagamento.valor)}</td>
+                    <td data-label="Obs.">{pagamento.observacao || '-'}</td>
+                    <td data-label="Ações">
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => handleEditar(pagamento)}
+                      >
+                        Editar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {pagamentos.length === 0 && (
+                  <tr>
+                    <td data-label="Data" colSpan={7}>Nenhum pagamento registrado</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

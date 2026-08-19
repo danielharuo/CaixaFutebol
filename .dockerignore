@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+**/.env
+backend/dev.db
+backend/dev.db-journal
+frontend/dist
+*.md
+SOLUCAO_PERMISSAO_GIT.md

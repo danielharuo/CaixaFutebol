@@ -58,6 +58,17 @@ export default function Dashboard() {
   const [inadimplentes, setInadimplentes] = useState<InadimplentesResponse | null>(null);
 
   useEffect(() => {
+    api.get('/caixa/ultimo-mes').then((response) => {
+      const mes = (response.data as { mes?: string })?.mes;
+      if (mes && /^\d{4}-\d{2}$/.test(mes)) {
+        setMesAtual(mes);
+      }
+    }).catch(() => {
+      /* no desktop, keep current month */
+    });
+  }, []);
+
+  useEffect(() => {
     carregarResumo();
     carregarInadimplentes();
   }, [mesAtual]);
@@ -110,6 +121,7 @@ export default function Dashboard() {
 
   const handleAjustarSaldo = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!resumo) return;
     try {
       const novoSaldo = parseFloat(valorAjuste.replace(/[^\d,-]/g, '').replace(',', '.'));
       if (isNaN(novoSaldo)) {
@@ -205,7 +217,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="container">
-        <p>Carregando...</p>
+        <p className="state">Carregando caixa...</p>
       </div>
     );
   }
@@ -213,7 +225,7 @@ export default function Dashboard() {
   if (error || !resumo) {
     return (
       <div className="container">
-        <p style={{ color: 'red' }}>{error || 'Erro ao carregar dados'}</p>
+        <p className="state error">{error || 'Erro ao carregar dados'}</p>
       </div>
     );
   }
@@ -223,22 +235,15 @@ export default function Dashboard() {
       <NavegacaoMes mesAtual={mesAtual} onMesChange={setMesAtual} />
 
       <div className="resumo-financeiro">
-        <div className="resumo-item saldo-inicial" style={{ position: 'relative' }}>
+        <div className="resumo-item saldo-inicial">
           <h3>Saldo Inicial</h3>
           <div className="valor">{formatarMoeda(resumo.saldoInicial)}</div>
           <button
             onClick={() => setMostrarModalAjuste(true)}
-            className="btn btn-secondary"
-            style={{
-              position: 'absolute',
-              top: '10px',
-              right: '10px',
-              padding: '5px 10px',
-              fontSize: '12px',
-            }}
+            className="btn btn-secondary btn-sm card-action"
             title="Ajustar saldo inicial"
           >
-            ⚙️ Ajustar
+            Ajustar
           </button>
         </div>
         <div className="resumo-item entradas">
@@ -256,257 +261,191 @@ export default function Dashboard() {
       </div>
 
       {inadimplentes && inadimplentes.totalInadimplentes > 0 && (
-        <div className="card" style={{ 
-          border: '2px solid #dc3545',
-          backgroundColor: '#fff5f5',
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-            <h3 style={{ color: '#dc3545', margin: 0 }}>
-              ⚠️ Atletas Inadimplentes - {format(new Date(mesAtual + '-01'), 'MMMM yyyy', { locale: ptBR })}
+        <div className="card alert-card danger">
+          <div className="alert-head">
+            <h3 className="saida">
+              Inadimplentes — {format(new Date(mesAtual + '-01'), 'MMMM yyyy', { locale: ptBR })}
             </h3>
-            <div style={{ 
-              backgroundColor: '#dc3545', 
-              color: 'white', 
-              padding: '5px 15px', 
-              borderRadius: '20px',
-              fontWeight: 'bold',
-            }}>
+            <span className="badge badge-out">
               {inadimplentes.totalInadimplentes} {inadimplentes.totalInadimplentes === 1 ? 'atleta' : 'atletas'}
-            </div>
+            </span>
           </div>
-          <div style={{ marginBottom: '15px', display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
-            <div>
-              <strong style={{ color: '#666' }}>Total em aberto:</strong>{' '}
-              <span style={{ color: '#dc3545', fontWeight: 'bold', fontSize: '16px' }}>
-                {formatarMoeda(inadimplentes.totalDevido)}
-              </span>
-            </div>
-            <div>
-              <strong style={{ color: '#666' }}>Atletas ativos:</strong>{' '}
-              <span style={{ color: '#007bff', fontWeight: 'bold' }}>
-                {inadimplentes.totalAtletasAtivos}
-              </span>
-            </div>
-            <div>
-              <strong style={{ color: '#666' }}>Em dia:</strong>{' '}
-              <span style={{ color: '#28a745', fontWeight: 'bold' }}>
-                {inadimplentes.totalAtletasAtivos - inadimplentes.totalInadimplentes}
-              </span>
-            </div>
+          <div className="alert-stats">
+            <div>Aberto: <span className="saida">{formatarMoeda(inadimplentes.totalDevido)}</span></div>
+            <div>Ativos: <strong>{inadimplentes.totalAtletasAtivos}</strong></div>
+            <div>Em dia: <span className="entrada">{inadimplentes.totalAtletasAtivos - inadimplentes.totalInadimplentes}</span></div>
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Mensalidade</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {inadimplentes.inadimplentes.map((atleta) => (
-                <tr key={atleta.id}>
-                  <td><strong>{atleta.nome}</strong></td>
-                  <td style={{ color: '#dc3545', fontWeight: 'bold' }}>
-                    {formatarMoeda(atleta.mensalidade)}
-                  </td>
-                  <td>
-                    <Link
-                      to="/pagamentos"
-                      className="btn btn-primary"
-                      style={{ 
-                        padding: '5px 15px', 
-                        fontSize: '12px',
-                        textDecoration: 'none',
-                        display: 'inline-block',
-                      }}
-                      onClick={() => {
-                        // Salvar informações para pré-preencher o formulário na página de pagamentos
-                        sessionStorage.setItem('pagamentoRapido', JSON.stringify({
-                          atletaId: atleta.id,
-                          mesReferencia: mesAtual,
-                          valor: atleta.mensalidade,
-                        }));
-                      }}
-                    >
-                      💰 Registrar Pagamento
-                    </Link>
-                  </td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Mensalidade</th>
+                  <th>Ações</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {inadimplentes.inadimplentes.map((atleta) => (
+                  <tr key={atleta.id}>
+                    <td data-label="Nome"><strong>{atleta.nome}</strong></td>
+                    <td data-label="Mensalidade" className="saida">
+                      {formatarMoeda(atleta.mensalidade)}
+                    </td>
+                    <td data-label="Ações">
+                      <Link
+                        to="/pagamentos"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => {
+                          sessionStorage.setItem('pagamentoRapido', JSON.stringify({
+                            atletaId: atleta.id,
+                            mesReferencia: mesAtual,
+                            valor: atleta.mensalidade,
+                          }));
+                        }}
+                      >
+                        Registrar
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {inadimplentes && inadimplentes.totalInadimplentes === 0 && (
-        <div className="card" style={{ 
-          border: '2px solid #28a745',
-          backgroundColor: '#f0fff4',
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <h3 style={{ color: '#28a745', margin: 0 }}>
-              ✅ Todos os atletas estão em dia!
-            </h3>
-            <div style={{ 
-              backgroundColor: '#28a745', 
-              color: 'white', 
-              padding: '5px 15px', 
-              borderRadius: '20px',
-              fontWeight: 'bold',
-            }}>
+        <div className="card alert-card ok">
+          <div className="alert-head">
+            <h3 className="entrada">Todos os atletas estão em dia</h3>
+            <span className="badge badge-in">
               {inadimplentes.totalAtletasAtivos} {inadimplentes.totalAtletasAtivos === 1 ? 'atleta' : 'atletas'} ativos
-            </div>
+            </span>
           </div>
-          <p style={{ marginTop: '10px', color: '#666' }}>
-            Todos os <strong>{inadimplentes.totalAtletasAtivos}</strong> atletas ativos pagaram a mensalidade de {format(new Date(mesAtual + '-01'), 'MMMM yyyy', { locale: ptBR })}.
+          <p className="modal-hint" style={{ marginBottom: 0 }}>
+            Os <strong>{inadimplentes.totalAtletasAtivos}</strong> atletas ativos pagaram a mensalidade de {format(new Date(mesAtual + '-01'), 'MMMM yyyy', { locale: ptBR })}.
           </p>
         </div>
       )}
 
       <div className="card">
-        <h3>Entradas por Categoria</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Categoria</th>
-              <th>Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Object.entries(resumo.entradasPorCategoria).map(([categoria, valor]) => (
-              <tr key={categoria}>
-                <td>{formatarCategoria(categoria)}</td>
-                <td className="entrada">{formatarMoeda(valor)}</td>
-              </tr>
-            ))}
-            {Object.keys(resumo.entradasPorCategoria).length === 0 && (
+        <h3>Entradas por categoria</h3>
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={2}>Nenhuma entrada neste mês</td>
+                <th>Categoria</th>
+                <th>Valor</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {Object.entries(resumo.entradasPorCategoria).map(([categoria, valor]) => (
+                <tr key={categoria}>
+                  <td data-label="Categoria">{formatarCategoria(categoria)}</td>
+                  <td data-label="Valor" className="entrada">{formatarMoeda(valor)}</td>
+                </tr>
+              ))}
+              {Object.keys(resumo.entradasPorCategoria).length === 0 && (
+                <tr>
+                  <td data-label="Categoria" colSpan={2}>Nenhuma entrada neste mês</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="card">
-        <h3>Saídas por Categoria</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Categoria</th>
-              <th>Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Object.entries(resumo.saidasPorCategoria).map(([categoria, valor]) => (
-              <tr key={categoria}>
-                <td>{formatarCategoria(categoria)}</td>
-                <td className="saida">{formatarMoeda(valor)}</td>
-              </tr>
-            ))}
-            {Object.keys(resumo.saidasPorCategoria).length === 0 && (
+        <h3>Saídas por categoria</h3>
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={2}>Nenhuma saída neste mês</td>
+                <th>Categoria</th>
+                <th>Valor</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {Object.entries(resumo.saidasPorCategoria).map(([categoria, valor]) => (
+                <tr key={categoria}>
+                  <td data-label="Categoria">{formatarCategoria(categoria)}</td>
+                  <td data-label="Valor" className="saida">{formatarMoeda(valor)}</td>
+                </tr>
+              ))}
+              {Object.keys(resumo.saidasPorCategoria).length === 0 && (
+                <tr>
+                  <td data-label="Categoria" colSpan={2}>Nenhuma saída neste mês</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="card">
-        <h3>Movimentações do Mês</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Tipo</th>
-              <th>Categoria</th>
-              <th>Descrição</th>
-              <th>Valor</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {resumo.movimentacoes.map((mov) => (
-              <tr key={mov.id}>
-                <td>{format(new Date(mov.data), 'dd/MM/yyyy')}</td>
-                <td>
-                  <span className={mov.tipo === 'entrada' ? 'entrada' : 'saida'}>
-                    {mov.tipo === 'entrada' ? 'Entrada' : 'Saída'}
-                  </span>
-                </td>
-                <td>{formatarCategoria(mov.categoria)}</td>
-                <td>{mov.descricao}</td>
-                <td className={mov.tipo === 'entrada' ? 'entrada' : 'saida'}>
-                  {mov.tipo === 'entrada' ? '+' : '-'}
-                  {formatarMoeda(mov.valor)}
-                </td>
-                <td>
-                  <button
-                    onClick={() => handleEditarMovimentacao(mov)}
-                    className="btn btn-secondary"
-                    style={{ padding: '5px 10px', fontSize: '12px' }}
-                    title="Editar movimentação"
-                  >
-                    ✏️ Editar
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {resumo.movimentacoes.length === 0 && (
+        <h3>Movimentações do mês</h3>
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={6}>Nenhuma movimentação neste mês</td>
+                <th>Data</th>
+                <th>Tipo</th>
+                <th>Categoria</th>
+                <th>Descrição</th>
+                <th>Valor</th>
+                <th>Ações</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {resumo.movimentacoes.map((mov) => (
+                <tr key={mov.id}>
+                  <td data-label="Data">{format(new Date(mov.data), 'dd/MM/yyyy')}</td>
+                  <td data-label="Tipo">
+                    <span className={mov.tipo === 'entrada' ? 'badge badge-in' : 'badge badge-out'}>
+                      {mov.tipo === 'entrada' ? 'Entrada' : 'Saída'}
+                    </span>
+                  </td>
+                  <td data-label="Categoria">{formatarCategoria(mov.categoria)}</td>
+                  <td data-label="Descrição">{mov.descricao}</td>
+                  <td data-label="Valor" className={mov.tipo === 'entrada' ? 'entrada' : 'saida'}>
+                    {mov.tipo === 'entrada' ? '+' : '-'}
+                    {formatarMoeda(mov.valor)}
+                  </td>
+                  <td data-label="Ações">
+                    <button
+                      onClick={() => handleEditarMovimentacao(mov)}
+                      className="btn btn-secondary btn-sm"
+                      title="Editar movimentação"
+                    >
+                      Editar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {resumo.movimentacoes.length === 0 && (
+                <tr>
+                  <td data-label="Data" colSpan={6}>Nenhuma movimentação neste mês</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {mostrarModalAjuste && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 1000,
-          }}
-          onClick={() => setMostrarModalAjuste(false)}
-        >
-          <div
-            className="card"
-            style={{
-              maxWidth: '500px',
-              width: '90%',
-              position: 'relative',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3>⚙️ Ajustar Saldo Inicial</h3>
-            <p style={{ marginBottom: '20px', color: '#666', fontSize: '14px', lineHeight: '1.5' }}>
-              <strong>Como funciona:</strong> Insira o <strong>valor final</strong> que deseja para o saldo inicial.
-              O sistema calculará automaticamente a diferença e criará uma movimentação de ajuste.
-              <br /><br />
-              <strong>Exemplo:</strong> Se o saldo atual é R$ 183,00 e você quer R$ 200,00, 
-              insira 200. O sistema criará uma entrada de R$ 17,00 automaticamente.
+        <div className="modal-backdrop" onClick={() => setMostrarModalAjuste(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Ajustar saldo inicial</h3>
+            <p className="modal-hint">
+              Informe o <strong>valor desejado</strong> do saldo inicial. A diferença vira uma movimentação de ajuste.
             </p>
             <form onSubmit={handleAjustarSaldo}>
               <div className="form-group">
-                <label>Saldo Atual</label>
-                <input
-                  type="text"
-                  value={formatarMoeda(resumo.saldoInicial)}
-                  disabled
-                  style={{ backgroundColor: '#f5f5f5', cursor: 'not-allowed' }}
-                />
+                <label>Saldo atual</label>
+                <input type="text" value={formatarMoeda(resumo.saldoInicial)} disabled />
               </div>
               <div className="form-group">
-                <label>Novo Valor do Saldo Inicial</label>
+                <label>Novo valor do saldo inicial</label>
                 <input
                   type="text"
                   value={valorAjuste}
@@ -514,14 +453,12 @@ export default function Dashboard() {
                   placeholder="Ex: 183,00"
                   required
                   autoFocus
+                  inputMode="decimal"
                 />
                 {valorAjuste && !isNaN(parseFloat(valorAjuste.replace(/[^\d,-]/g, '').replace(',', '.'))) && (
-                  <div style={{ marginTop: '5px', fontSize: '12px' }}>
-                    <span style={{ color: '#666' }}>Diferença: </span>
-                    <span style={{ 
-                      color: parseFloat(valorAjuste.replace(/[^\d,-]/g, '').replace(',', '.')) - resumo.saldoInicial >= 0 ? '#28a745' : '#dc3545',
-                      fontWeight: 'bold'
-                    }}>
+                  <div className="modal-hint" style={{ marginTop: 8, marginBottom: 0 }}>
+                    Diferença:{' '}
+                    <span className={parseFloat(valorAjuste.replace(/[^\d,-]/g, '').replace(',', '.')) - resumo.saldoInicial >= 0 ? 'entrada' : 'saida'}>
                       {parseFloat(valorAjuste.replace(/[^\d,-]/g, '').replace(',', '.')) - resumo.saldoInicial >= 0 ? '+' : ''}
                       {formatarMoeda(parseFloat(valorAjuste.replace(/[^\d,-]/g, '').replace(',', '.')) - resumo.saldoInicial)}
                     </span>
@@ -534,13 +471,11 @@ export default function Dashboard() {
                   type="text"
                   value={observacaoAjuste}
                   onChange={(e) => setObservacaoAjuste(e.target.value)}
-                  placeholder="Ex: Ajuste de Saldo Inicial"
+                  placeholder="Ex: Ajuste de saldo inicial"
                 />
               </div>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-                <button type="submit" className="btn btn-primary">
-                  Confirmar Ajuste
-                </button>
+              <div className="btn-row">
+                <button type="submit" className="btn btn-primary">Confirmar</button>
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -560,18 +495,7 @@ export default function Dashboard() {
 
       {movimentacaoEditando && (
         <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 1000,
-          }}
+          className="modal-backdrop"
           onClick={() => {
             setMovimentacaoEditando(null);
             setFormDataEdicao({
@@ -582,20 +506,10 @@ export default function Dashboard() {
             });
           }}
         >
-          <div
-            className="card"
-            style={{
-              maxWidth: '500px',
-              width: '90%',
-              position: 'relative',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3>✏️ Editar Movimentação</h3>
-            <p style={{ marginBottom: '20px', color: '#666', fontSize: '14px' }}>
-              <span className={movimentacaoEditando.tipo === 'entrada' ? 'entrada' : 'saida'}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Editar movimentação</h3>
+            <p className="modal-hint">
+              <span className={movimentacaoEditando.tipo === 'entrada' ? 'badge badge-in' : 'badge badge-out'}>
                 {movimentacaoEditando.tipo === 'entrada' ? 'Entrada' : 'Saída'}
               </span>
             </p>
@@ -661,10 +575,8 @@ export default function Dashboard() {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-                <button type="submit" className="btn btn-primary">
-                  Salvar
-                </button>
+              <div className="btn-row">
+                <button type="submit" className="btn btn-primary">Salvar</button>
                 <button
                   type="button"
                   className="btn btn-secondary"

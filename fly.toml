@@ -5,12 +5,14 @@ app = "caixa-futebol-backend"
 primary_region = "gru"  # São Paulo (escolha a região mais próxima)
 
 [build]
-  dockerfile = "backend/Dockerfile"
+  dockerfile = "Dockerfile"
 
 [env]
   PORT = "3001"
+  HOST = "0.0.0.0"
   NODE_ENV = "production"
   DATABASE_URL = "file:/data/dev.db"
+  FRONTEND_DIST = "/app/frontend/dist"
 
 # Configuração do volume persistente para SQLite
 [mounts]

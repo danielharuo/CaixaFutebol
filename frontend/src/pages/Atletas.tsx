@@ -92,20 +92,23 @@ export default function Atletas() {
 
   return (
     <div className="container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h2>Atletas</h2>
+      <div className="page-header">
+        <div>
+          <h2>Atletas</h2>
+          <p>Cadastro e mensalidade do elenco</p>
+        </div>
         <button className="btn btn-primary" onClick={() => {
           setMostrarForm(true);
           setEditando(null);
           setFormData({ nome: '', mensalidade: 0, ativo: true });
         }}>
-          + Novo Atleta
+          Novo atleta
         </button>
       </div>
 
       {mostrarForm && (
         <div className="card">
-          <h3>{editando ? 'Editar Atleta' : 'Novo Atleta'}</h3>
+          <h3>{editando ? 'Editar atleta' : 'Novo atleta'}</h3>
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label>Nome</label>
@@ -139,7 +142,7 @@ export default function Atletas() {
                 </label>
               </div>
             )}
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="btn-row">
               <button type="submit" className="btn btn-primary">
                 Salvar
               </button>
@@ -160,65 +163,64 @@ export default function Atletas() {
       )}
 
       {loading ? (
-        <p>Carregando...</p>
+        <p className="state">Carregando...</p>
       ) : (
         <div className="card">
-          <table>
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Mensalidade</th>
-                <th>Status</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {atletas.map((atleta) => (
-                <tr key={atleta.id}>
-                  <td>{atleta.nome}</td>
-                  <td>{formatarMoeda(atleta.mensalidade)}</td>
-                  <td>
-                    <span style={{ color: atleta.ativo ? '#28a745' : '#dc3545' }}>
-                      {atleta.ativo ? 'Ativo' : 'Inativo'}
-                    </span>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '10px' }}>
-                      <button
-                        className="btn btn-secondary"
-                        onClick={() => handleEditar(atleta)}
-                        style={{ padding: '5px 10px', fontSize: '12px' }}
-                      >
-                        Editar
-                      </button>
-                      {atleta.ativo ? (
-                        <button
-                          className="btn btn-danger"
-                          onClick={() => handleDesativar(atleta.id)}
-                          style={{ padding: '5px 10px', fontSize: '12px' }}
-                        >
-                          Desativar
-                        </button>
-                      ) : (
-                        <button
-                          className="btn btn-success"
-                          onClick={() => handleAtivar(atleta.id)}
-                          style={{ padding: '5px 10px', fontSize: '12px' }}
-                        >
-                          Ativar
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {atletas.length === 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={4}>Nenhum atleta cadastrado</td>
+                  <th>Nome</th>
+                  <th>Mensalidade</th>
+                  <th>Status</th>
+                  <th>Ações</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {atletas.map((atleta) => (
+                  <tr key={atleta.id}>
+                    <td data-label="Nome">{atleta.nome}</td>
+                    <td data-label="Mensalidade">{formatarMoeda(atleta.mensalidade)}</td>
+                    <td data-label="Status">
+                      <span className={atleta.ativo ? 'status-dot is-on' : 'status-dot is-off'}>
+                        {atleta.ativo ? 'Ativo' : 'Inativo'}
+                      </span>
+                    </td>
+                    <td data-label="Ações">
+                      <div className="actions">
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleEditar(atleta)}
+                        >
+                          Editar
+                        </button>
+                        {atleta.ativo ? (
+                          <button
+                            className="btn btn-danger btn-sm"
+                            onClick={() => handleDesativar(atleta.id)}
+                          >
+                            Desativar
+                          </button>
+                        ) : (
+                          <button
+                            className="btn btn-success btn-sm"
+                            onClick={() => handleAtivar(atleta.id)}
+                          >
+                            Ativar
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {atletas.length === 0 && (
+                  <tr>
+                    <td data-label="Nome" colSpan={4}>Nenhum atleta cadastrado</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

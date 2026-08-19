@@ -5,10 +5,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:apk": "tsc && vite build --base ./ && npx cap sync android",
+    "open:android": "npx cap open android",
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/cli": "^7.6.8",
+    "@capacitor/core": "^8.5.0",
     "axios": "^1.6.2",
     "date-fns": "^2.30.0",
     "html2canvas": "^1.4.1",

@@ -15,17 +15,20 @@ interface Saida {
   } | null;
 }
 
+const formVazio = () => ({
+  descricao: '',
+  valor: 0,
+  categoria: 'outros',
+  data: format(new Date(), 'yyyy-MM-dd'),
+  observacao: '',
+});
+
 export default function Saidas() {
   const [saidas, setSaidas] = useState<Saida[]>([]);
   const [loading, setLoading] = useState(true);
   const [mostrarForm, setMostrarForm] = useState(false);
-  const [formData, setFormData] = useState({
-    descricao: '',
-    valor: 0,
-    categoria: 'outros',
-    data: format(new Date(), 'yyyy-MM-dd'),
-    observacao: '',
-  });
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [formData, setFormData] = useState(formVazio());
 
   useEffect(() => {
     carregarSaidas();
@@ -43,6 +46,28 @@ export default function Saidas() {
     }
   };
 
+  const fecharFormulario = () => {
+    setMostrarForm(false);
+    setEditandoId(null);
+    setFormData(formVazio());
+  };
+
+  const handleEditar = (saida: Saida) => {
+    const dataMovimentacao = saida.movimentacao?.data
+      ? format(new Date(saida.movimentacao.data), 'yyyy-MM-dd')
+      : format(new Date(saida.createdAt), 'yyyy-MM-dd');
+
+    setFormData({
+      descricao: saida.descricao,
+      valor: saida.valor,
+      categoria: saida.categoria,
+      data: dataMovimentacao,
+      observacao: saida.observacao || '',
+    });
+    setEditandoId(saida.id);
+    setMostrarForm(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -51,19 +76,18 @@ export default function Saidas() {
         observacao: formData.observacao || undefined,
         data: formData.data || undefined,
       };
-      await api.post('/saidas', dadosParaEnviar);
-      carregarSaidas();
-      setMostrarForm(false);
-      setFormData({
-        descricao: '',
-        valor: 0,
-        categoria: 'outros',
-        data: format(new Date(), 'yyyy-MM-dd'),
-        observacao: '',
-      });
+
+      if (editandoId) {
+        await api.put(`/saidas/${editandoId}`, dadosParaEnviar);
+      } else {
+        await api.post('/saidas', dadosParaEnviar);
+      }
+
+      await carregarSaidas();
+      fecharFormulario();
     } catch (error) {
-      console.error('Erro ao criar saída:', error);
-      alert('Erro ao registrar saída');
+      console.error('Erro ao salvar saída:', error);
+      alert(editandoId ? 'Erro ao atualizar saída' : 'Erro ao registrar saída');
     }
   };
 
@@ -88,16 +112,26 @@ export default function Saidas() {
 
   return (
     <div className="container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h2>Saídas</h2>
-        <button className="btn btn-primary" onClick={() => setMostrarForm(true)}>
-          + Nova Saída
+      <div className="page-header">
+        <div>
+          <h2>Saídas</h2>
+          <p>Despesas do time</p>
+        </div>
+        <button
+          className="btn btn-primary"
+          onClick={() => {
+            setEditandoId(null);
+            setFormData(formVazio());
+            setMostrarForm(true);
+          }}
+        >
+          Nova saída
         </button>
       </div>
 
       {mostrarForm && (
         <div className="card">
-          <h3>Nova Saída</h3>
+          <h3>{editandoId ? 'Editar saída' : 'Nova saída'}</h3>
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label>Descrição</label>
@@ -155,24 +189,11 @@ export default function Saidas() {
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="btn-row">
               <button type="submit" className="btn btn-primary">
-                Registrar Saída
+                {editandoId ? 'Salvar alterações' : 'Registrar saída'}
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => {
-                  setMostrarForm(false);
-                  setFormData({
-                    descricao: '',
-                    valor: 0,
-                    categoria: 'outros',
-                    data: format(new Date(), 'yyyy-MM-dd'),
-                    observacao: '',
-                  });
-                }}
-              >
+              <button type="button" className="btn btn-secondary" onClick={fecharFormulario}>
                 Cancelar
               </button>
             </div>
@@ -181,40 +202,52 @@ export default function Saidas() {
       )}
 
       {loading ? (
-        <p>Carregando...</p>
+        <p className="state">Carregando...</p>
       ) : (
         <div className="card">
-          <table>
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Descrição</th>
-                <th>Categoria</th>
-                <th>Valor</th>
-                <th>Observação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {saidas.map((saida) => (
-                <tr key={saida.id}>
-                  <td>
-                    {saida.movimentacao?.data 
-                      ? format(new Date(saida.movimentacao.data), 'dd/MM/yyyy')
-                      : format(new Date(saida.createdAt), 'dd/MM/yyyy')}
-                  </td>
-                  <td>{saida.descricao}</td>
-                  <td>{formatarCategoria(saida.categoria)}</td>
-                  <td className="saida">{formatarMoeda(saida.valor)}</td>
-                  <td>{saida.observacao || '-'}</td>
-                </tr>
-              ))}
-              {saidas.length === 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={5}>Nenhuma saída registrada</td>
+                  <th>Data</th>
+                  <th>Descrição</th>
+                  <th>Categoria</th>
+                  <th>Valor</th>
+                  <th>Observação</th>
+                  <th>Ações</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {saidas.map((saida) => (
+                  <tr key={saida.id}>
+                    <td data-label="Data">
+                      {saida.movimentacao?.data 
+                        ? format(new Date(saida.movimentacao.data), 'dd/MM/yyyy')
+                        : format(new Date(saida.createdAt), 'dd/MM/yyyy')}
+                    </td>
+                    <td data-label="Descrição">{saida.descricao}</td>
+                    <td data-label="Categoria">{formatarCategoria(saida.categoria)}</td>
+                    <td data-label="Valor" className="saida">{formatarMoeda(saida.valor)}</td>
+                    <td data-label="Obs.">{saida.observacao || '-'}</td>
+                    <td data-label="Ações">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => handleEditar(saida)}
+                      >
+                        Editar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {saidas.length === 0 && (
+                  <tr>
+                    <td data-label="Data" colSpan={6}>Nenhuma saída registrada</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

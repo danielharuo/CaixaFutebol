@@ -60,6 +60,21 @@ export async function criarAjusteSaldoInicial(req: Request, res: Response) {
   }
 }
 
+export async function obterUltimoMes(_req: Request, res: Response) {
+  try {
+    const ultima = await prisma.movimentacaoCaixa.findFirst({
+      orderBy: { data: 'desc' },
+      select: { data: true },
+    });
+    const base = ultima?.data ?? new Date();
+    const mes = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}`;
+    res.json({ mes });
+  } catch (error) {
+    console.error('Erro ao obter último mês:', error);
+    res.status(500).json({ error: 'Erro ao obter último mês' });
+  }
+}
+
 export async function obterResumoMensal(req: Request, res: Response) {
   try {
     const { mes } = req.query;

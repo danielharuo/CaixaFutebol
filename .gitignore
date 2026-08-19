@@ -174,7 +174,16 @@ coverage/
 # ARQUIVOS ESPECÍFICOS DO PROJETO
 # ============================================
 *.local
-session.json
+android/.gradle/
+android/app/build/
+android/build/
+android/captures/
+android/local.properties
+android/*.apk
+android/*.aab
+*.apk
+*.aab
+frontend/src/data/seed.json
 
 # Arquivos estranhos/symlinks que podem aparecer
 caixa-futebol-backend@*

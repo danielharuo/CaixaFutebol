@@ -3,12 +3,13 @@ apply plugin: 'com.android.application'
 android {
     namespace "com.caixafutebol.app"
     compileSdk rootProject.ext.compileSdkVersion
+    buildToolsVersion "35.0.1"
     defaultConfig {
         applicationId "com.caixafutebol.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 8
+        versionName "1.2.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

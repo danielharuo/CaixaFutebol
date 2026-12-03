@@ -1,11 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { format, parse } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { Capacitor } from '@capacitor/core';
 import NavegacaoMes from '../components/NavegacaoMes';
 import api, { isLocalApp } from '../services/api';
+import { saveAndShareBytes } from '../data/exportFilePlugin';
+import {
+  buildRelatorioJpegFromElement,
+  buildRelatorioPdfBytes,
+  buildRelatorioPdfFromElement,
+} from '../data/reportMedia';
 import { buildSqliteFromLocal, exportarArquivoSqlite } from '../data/exportSqlite';
+import { describeExportResult, exportBytes, exportPlainText, exportTextFile } from '../data/shareFile';
 
 interface RelatorioMensal {
   mes: string;
@@ -98,12 +104,12 @@ export default function Relatorios() {
     return categorias[categoria] || categoria;
   };
 
-  const exportarCSV = () => {
+  const exportarCSV = async () => {
     if (!relatorio) return;
 
     const dataFormatada = format(parse(mesAtual + '-01', 'yyyy-MM-dd', new Date()), "MMMM 'de' yyyy", { locale: ptBR });
+    const nome = `relatorio-${mesAtual}.csv`;
 
-    // Cabeçalho
     let csv = `Relatório Mensal - ${dataFormatada}\n\n`;
     csv += `Resumo Financeiro\n`;
     csv += `Saldo Inicial,${formatarMoeda(relatorio.resumo.saldoInicial).replace('R$', '').trim()}\n`;
@@ -111,7 +117,6 @@ export default function Relatorios() {
     csv += `Total Saídas,${formatarMoeda(relatorio.resumo.saidas).replace('R$', '').trim()}\n`;
     csv += `Saldo Final,${formatarMoeda(relatorio.resumo.saldoFinal).replace('R$', '').trim()}\n\n`;
 
-    // Entradas
     csv += `Entradas Detalhadas\n`;
     csv += `Data,Descrição,Categoria,Atleta,Tipo,Valor\n`;
     relatorio.entradasDetalhadas.forEach((entrada) => {
@@ -134,36 +139,42 @@ export default function Relatorios() {
       csv += `Nenhum atleta inadimplente\n`;
     }
 
-    // Criar blob e download
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `relatorio-${mesAtual}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    try {
+      const result = await exportTextFile({
+        content: csv,
+        fileName: nome,
+        mimeType: 'text/csv;charset=utf-8',
+        title: 'Relatório CSV',
+        dialogTitle: 'Salvar relatório CSV',
+      });
+      const msg = describeExportResult(result, nome);
+      if (msg) alert(msg);
+    } catch (err) {
+      console.error('Erro ao exportar CSV:', err);
+      alert('Erro ao exportar CSV. Tente novamente.');
+    }
   };
 
-  const exportarTXT = () => {
-    if (!relatorio) return;
-
-    const dataFormatada = format(parse(mesAtual + '-01', 'yyyy-MM-dd', new Date()), "MMMM 'de' yyyy", { locale: ptBR });
+  const montarTextoRelatorio = () => {
+    if (!relatorio) return '';
+    const dataFormatada = format(
+      parse(mesAtual + '-01', 'yyyy-MM-dd', new Date()),
+      "MMMM 'de' yyyy",
+      { locale: ptBR },
+    );
 
     let txt = `========================================\n`;
     txt += `   RELATÓRIO MENSAL - ${dataFormatada.toUpperCase()}\n`;
     txt += `========================================\n\n`;
-
     txt += `RESUMO FINANCEIRO\n`;
-    txt += `────────────────────────────────────────\n`;
+    txt += `----------------------------------------\n`;
     txt += `Saldo Inicial:     ${formatarMoeda(relatorio.resumo.saldoInicial)}\n`;
     txt += `Total Entradas:    ${formatarMoeda(relatorio.resumo.entradas)}\n`;
     txt += `Total Saídas:      ${formatarMoeda(relatorio.resumo.saidas)}\n`;
     txt += `Saldo Final:       ${formatarMoeda(relatorio.resumo.saldoFinal)}\n\n`;
 
     txt += `ENTRADAS DETALHADAS (${relatorio.entradasDetalhadas.length})\n`;
-    txt += `────────────────────────────────────────\n`;
+    txt += `----------------------------------------\n`;
     if (relatorio.entradasDetalhadas.length === 0) {
       txt += `Nenhuma entrada registrada\n`;
     } else {
@@ -176,7 +187,7 @@ export default function Relatorios() {
     }
 
     txt += `\nSAÍDAS DETALHADAS (${relatorio.saidasDetalhadas.length})\n`;
-    txt += `────────────────────────────────────────\n`;
+    txt += `----------------------------------------\n`;
     if (relatorio.saidasDetalhadas.length === 0) {
       txt += `Nenhuma saída registrada\n`;
     } else {
@@ -189,113 +200,81 @@ export default function Relatorios() {
     }
 
     txt += `\nATLETAS INADIMPLENTES (${relatorio.totalInadimplentes}/${relatorio.totalAtletasAtivos})\n`;
-    txt += `────────────────────────────────────────\n`;
+    txt += `----------------------------------------\n`;
     if (relatorio.atletasInadimplentes.length === 0) {
-      txt += `✅ Nenhum atleta inadimplente\n`;
+      txt += `Nenhum atleta inadimplente\n`;
     } else {
       relatorio.atletasInadimplentes.forEach((atleta) => {
-        txt += `• ${atleta.nome} - Mensalidade: ${formatarMoeda(atleta.mensalidade)}\n`;
+        txt += `- ${atleta.nome} - Mensalidade: ${formatarMoeda(atleta.mensalidade)}\n`;
       });
     }
 
     txt += `\n========================================\n`;
     txt += `Gerado em: ${format(new Date(), 'dd/MM/yyyy HH:mm:ss')}\n`;
     txt += `========================================\n`;
+    return txt;
+  };
 
-    // Criar blob e download
-    const blob = new Blob([txt], { type: 'text/plain;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `relatorio-${mesAtual}.txt`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const exportarTXT = async () => {
+    if (!relatorio) return;
+    const nome = `relatorio-${mesAtual}.txt`;
+    try {
+      const result = await exportPlainText({
+        content: montarTextoRelatorio(),
+        title: 'Relatório TXT',
+        fileName: nome,
+      });
+      const msg = describeExportResult(result, nome);
+      if (msg) alert(msg);
+    } catch (err) {
+      console.error('Erro ao exportar TXT:', err);
+      alert('Erro ao exportar TXT. Tente novamente.');
+    }
   };
 
   const exportarPDF = async () => {
-    if (!relatorio || !relatorioRef.current) return;
-
+    if (!relatorio) return;
     try {
       setExportandoPDF(true);
+      const dataFormatada = format(
+        parse(mesAtual + '-01', 'yyyy-MM-dd', new Date()),
+        "MMMM 'de' yyyy",
+        { locale: ptBR },
+      );
+      const nome = `relatorio-${mesAtual}.pdf`;
 
-      // Capturar o elemento como canvas
-      const canvas = await html2canvas(relatorioRef.current, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-      } as never);
-
-      const imgData = canvas.toDataURL('image/png');
-      
-      // Dimensões do PDF A4 em mm
-      const pdfWidth = 210; // Largura A4
-      const pdfHeight = 297; // Altura A4
-      const margin = 15; // Margem de 15mm em todos os lados
-      const contentWidth = pdfWidth - (margin * 2); // Largura útil (180mm)
-      const contentHeight = pdfHeight - (margin * 2); // Altura útil (267mm)
-      
-      // Calcular dimensões da imagem proporcionalmente
-      const imgWidth = contentWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      
-      // Se a imagem cabe em uma página
-      if (imgHeight <= contentHeight) {
-        pdf.addImage(imgData, 'PNG', margin, margin, imgWidth, imgHeight);
-      } else {
-        // Dividir em múltiplas páginas
-        let yPosition = 0;
-        let pageNumber = 0;
-        
-        while (yPosition < imgHeight) {
-          if (pageNumber > 0) {
-            pdf.addPage();
-          }
-          
-          // Calcular a posição Y de origem na imagem completa
-          const sourceY = (yPosition / imgHeight) * canvas.height;
-          
-          // Calcular altura da parte a ser exibida nesta página
-          const remainingHeight = imgHeight - yPosition;
-          const pageImgHeight = Math.min(contentHeight, remainingHeight);
-          const sourceHeight = (pageImgHeight / imgHeight) * canvas.height;
-          
-          // Criar um canvas temporário para esta parte da imagem
-          const pageCanvas = document.createElement('canvas');
-          pageCanvas.width = canvas.width;
-          pageCanvas.height = Math.ceil(sourceHeight);
-          const ctx = pageCanvas.getContext('2d');
-          
-          if (ctx) {
-            // Desenhar apenas a parte necessária da imagem original
-            ctx.drawImage(
-              canvas,
-              0, sourceY, canvas.width, sourceHeight,
-              0, 0, canvas.width, sourceHeight
-            );
-            
-            const pageImgData = pageCanvas.toDataURL('image/png');
-            
-            // A altura já está calculada corretamente em mm (pageImgHeight)
-            // Adicionar a parte da imagem na página, sempre começando do topo (margin)
-            pdf.addImage(pageImgData, 'PNG', margin, margin, imgWidth, pageImgHeight);
-          }
-          
-          yPosition += contentHeight;
-          pageNumber++;
-        }
+      let bytes: Uint8Array;
+      try {
+        if (!relatorioRef.current) throw new Error('Área do relatório indisponível');
+        // Captura o visual da tela (como antes), salvando via MediaStore.
+        bytes = await buildRelatorioPdfFromElement(relatorioRef.current);
+      } catch (captureErr) {
+        console.warn('Captura visual falhou, usando PDF textual', captureErr);
+        bytes = await buildRelatorioPdfBytes(relatorio, dataFormatada, formatarCategoria);
       }
 
-      // Salvar PDF
-      pdf.save(`relatorio-${mesAtual}.pdf`);
-      alert('Relatório exportado como PDF com sucesso!');
+      if (Capacitor.isNativePlatform()) {
+        await saveAndShareBytes({
+          bytes,
+          fileName: nome,
+          mimeType: 'application/pdf',
+          dialogTitle: 'Salvar PDF',
+        });
+        alert(`${nome} salvo em Downloads. Escolha onde compartilhar/salvar.`);
+      } else {
+        const result = await exportBytes({
+          bytes,
+          fileName: nome,
+          mimeType: 'application/pdf',
+          title: 'Relatório PDF',
+        });
+        const msg = describeExportResult(result, nome);
+        if (msg) alert(msg);
+      }
     } catch (err) {
       console.error('Erro ao exportar PDF:', err);
-      alert('Erro ao exportar PDF. Tente novamente.');
+      const detalhe = err instanceof Error && err.message ? `\n${err.message}` : '';
+      alert(`Erro ao exportar PDF.${detalhe}`);
     } finally {
       setExportandoPDF(false);
     }
@@ -306,7 +285,9 @@ export default function Relatorios() {
       setExportandoDb(true);
       if (isLocalApp()) {
         const bytes = await buildSqliteFromLocal();
-        await exportarArquivoSqlite(bytes);
+        const result = await exportarArquivoSqlite(bytes);
+        const msg = describeExportResult(result, 'backup .db');
+        if (msg) alert(msg);
         return;
       }
       const response = await fetch('/api/caixa/export-db');
@@ -315,17 +296,20 @@ export default function Relatorios() {
       }
       const blob = await response.blob();
       const nome = `caixa-futebol-${format(new Date(), 'yyyy-MM-dd')}.db`;
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = nome;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      const buffer = new Uint8Array(await blob.arrayBuffer());
+      const result = await exportBytes({
+        bytes: buffer,
+        fileName: nome,
+        mimeType: 'application/vnd.sqlite3',
+        title: 'Backup SQLite',
+        dialogTitle: 'Exportar banco SQLite — escolha onde salvar',
+      });
+      const msg = describeExportResult(result, nome);
+      if (msg) alert(msg);
     } catch (err) {
       console.error('Erro ao exportar SQLite:', err);
-      alert('Erro ao exportar o banco SQLite. Tente novamente.');
+      const detalhe = err instanceof Error && err.message ? ` (${err.message})` : '';
+      alert(`Erro ao exportar o banco SQLite${detalhe}. Tente novamente.`);
     } finally {
       setExportandoDb(false);
     }
@@ -333,38 +317,33 @@ export default function Relatorios() {
 
   const exportarImagem = async () => {
     if (!relatorio || !relatorioRef.current) return;
-
     try {
       setExportandoImagem(true);
-      
-      // Capturar o elemento como canvas
-      const canvas = await html2canvas(relatorioRef.current, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-      } as never);
+      const nome = `relatorio-${mesAtual}.jpg`;
+      const bytes = await buildRelatorioJpegFromElement(relatorioRef.current);
 
-      // Converter para blob e download
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          alert('Erro ao gerar imagem. Tente novamente.');
-          return;
-        }
-        
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `relatorio-${mesAtual}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        alert('Relatório exportado como imagem com sucesso!');
-      }, 'image/png');
+      if (Capacitor.isNativePlatform()) {
+        await saveAndShareBytes({
+          bytes,
+          fileName: nome,
+          mimeType: 'image/jpeg',
+          dialogTitle: 'Salvar imagem',
+        });
+        alert(`${nome} salvo em Downloads. Escolha onde compartilhar/salvar.`);
+      } else {
+        const result = await exportBytes({
+          bytes,
+          fileName: nome,
+          mimeType: 'image/jpeg',
+          title: 'Relatório imagem',
+        });
+        const msg = describeExportResult(result, nome);
+        if (msg) alert(msg);
+      }
     } catch (err) {
       console.error('Erro ao exportar imagem:', err);
-      alert('Erro ao exportar imagem. Tente novamente.');
+      const detalhe = err instanceof Error && err.message ? `\n${err.message}` : '';
+      alert(`Erro ao exportar imagem.${detalhe}`);
     } finally {
       setExportandoImagem(false);
     }

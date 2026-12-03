@@ -888,6 +888,23 @@ table tbody tr:last-child td {
 
 .report-print {
   background: #fff;
-  padding: 8px;
+  padding: 16px 14px 20px;
   border-radius: var(--radius);
+  color: #142033;
+  box-shadow: none;
+}
+
+.report-print h2 {
+  color: #0f1b2d;
+  letter-spacing: -0.02em;
+}
+
+.report-print .card {
+  border: 1px solid #e6ebf2;
+  box-shadow: none;
+  background: #fff;
+}
+
+.report-print table {
+  font-size: 0.92rem;
 }

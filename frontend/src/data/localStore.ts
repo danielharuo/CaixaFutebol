@@ -105,6 +105,8 @@ function normalizeDb(db: LocalDatabase): LocalDatabase {
 export function loadDb(): LocalDatabase {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+    // Seed só na primeira instalação (sem dados locais).
+    // Em atualização do APK, NUNCA sobrescrever o que o usuário já tem.
     if (!raw) {
       const db = fromSeed();
       saveDb(db);
@@ -112,12 +114,20 @@ export function loadDb(): LocalDatabase {
     }
     const parsed = normalizeDb({ ...emptyDb(), ...JSON.parse(raw) } as LocalDatabase);
     if (parsed.importedSeedId !== seed.exportedAt) {
-      const db = fromSeed();
-      saveDb(db);
-      return db;
+      parsed.importedSeedId = seed.exportedAt;
+      saveDb(parsed);
     }
     return parsed;
   } catch {
+    // Se o JSON local estiver corrompido, tenta preservar o raw e só usa seed se não houver nada.
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        return normalizeDb({ ...emptyDb(), ...JSON.parse(raw) } as LocalDatabase);
+      } catch {
+        /* cai no seed abaixo */
+      }
+    }
     return fromSeed();
   }
 }
